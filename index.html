@@ -58,6 +58,7 @@ body{padding-bottom:calc(139px + env(safe-area-inset-bottom,0px))}
 .side-actions button:nth-child(4){background:#173c3b;border-color:#173c3b;color:white}
 @media(max-width:760px){.side-actions{grid-template-columns:repeat(2,1fr)}.side-actions button{padding:11px 6px;font-size:13px}.backup-status{margin:9px 0 0}}
 .app-mark{width:36px;height:36px;border-radius:8px;object-fit:cover}.brand .app-mark:not([hidden])+svg{display:none}
+#autoTimer[aria-pressed="true"]{background:#e1ece5;color:#275d50;border-color:#a8c5b3}.float-panel .timer-info small{font-size:11px}
 </style>
 </head>
 <body>
@@ -73,7 +74,7 @@ body{padding-bottom:calc(139px + env(safe-area-inset-bottom,0px))}
 </aside>
 <main class="main"><div class="hero">
 <div class="hero-top"><div class="eyebrow" id="eyebrow"></div><h1 id="title"></h1><div id="songs" class="songs"></div><div class="meta" id="meta"></div></div>
-<div class="toolbar"><button class="primary" id="copyAll">Copiar discurso</button><button id="expandAll">Desplegar todo</button><button id="collapseAll">Plegar todo</button><button id="print">Imprimir</button><button id="openBible" type="button">📖 Biblia</button><button id="exitFocus" class="focus-exit">Salir del modo orador</button></div>
+<div class="toolbar"><button class="primary" id="copyAll">Copiar discurso</button><button id="expandAll">Desplegar todo</button><button id="collapseAll">Plegar todo</button><button id="autoTimer" type="button" aria-pressed="true" title="En modo orador, el cronómetro se inicia con el primer movimiento o toque del bosquejo">Auto: activado</button><button id="print">Imprimir</button><button id="openBible" type="button">📖 Biblia</button><button id="exitFocus" class="focus-exit">Salir del modo orador</button></div>
 <div class="timer float-panel" role="region" aria-label="Controles flotantes del orador"><div class="timer-info"><small id="timerLabel">Tiempo transcurrido</small><div class="timer-text" id="clock">00:00</div><div class="progress" role="progressbar" aria-label="Tiempo del discurso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress"></div></div></div><div class="timer-buttons"><button id="start" class="primary">Iniciar</button><button id="reset" aria-label="Reiniciar cronómetro">Reiniciar</button></div><div class="font-buttons" role="group" aria-label="Tamaño de letra"><button id="fontDown" aria-label="Reducir letra">A−</button><span class="font-value" id="fontValue" aria-live="polite">18 px</span><button id="fontUp" aria-label="Aumentar letra">A+</button><button id="magnify" aria-label="Lupa de emergencia: ampliar temporalmente" aria-pressed="false" title="Ampliación temporal sin cambiar tu ajuste">🔍 Lupa</button></div></div>
 <div class="legend" aria-label="Código de colores"><span style="background:var(--green)">LÉASE obligatorio</span><span style="background:var(--yellow)">Leer / ideas rápidas</span><span style="background:var(--blue);font-style:italic">Texto bíblico</span><span style="background:var(--purple)">Imágenes</span><span class="orig">Bosquejo original</span></div>
 <nav class="nav" id="nav" aria-label="Bloques del discurso"></nav>
@@ -86,7 +87,7 @@ body{padding-bottom:calc(139px + env(safe-area-inset-bottom,0px))}
 <script>
 'use strict';
 const $=id=>document.getElementById(id), initial=JSON.parse($('initial').textContent), KEY='discursos-orador-v1';
-let talks=[initial], selected=initial.id, fontsize=18, magnifier=false, elapsed=0, since=null, tick=null, toastTimer; let pendingInstall=null; const portableData=JSON.parse($('portableData').textContent||'null');
+let talks=[initial], selected=initial.id, fontsize=18, magnifier=false, elapsed=0, since=null, tick=null, toastTimer; let pendingInstall=null; let autoStart=true,hasStarted=false,autoScrollBase=0,touchStartY=null; try{autoStart=localStorage.getItem(KEY+'-auto-timer')!=='off'}catch{} const portableData=JSON.parse($('portableData').textContent||'null');
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&Array.isArray(saved.talks)&&saved.talks.length){talks=saved.talks;selected=saved.selected||initial.id;fontsize=Number(saved.fontsize)||18}}catch{}
 if(!talks.some(t=>t.id===selected))selected=talks[0].id;
 const normalize=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -125,14 +126,26 @@ if(all){add('Núm. '+t.id+' — '+t.title,'font-size:22pt;font-weight:bold');(t.
 blocks.forEach(b=>{add(b.title+(b.minutes?' ('+b.minutes+' min)':''),'font-size:16pt;font-weight:bold');b.items.forEach(i=>{let style={O:'font-weight:bold',G:'font-weight:bold;background:#39FF14',L:'font-weight:bold;background:#FFFF00',Y:'background:#FFF59D',B:'font-style:italic;background:#C9E9FF',V:'font-weight:bold;background:#DCC2FF',K:'font-weight:bold',M:'font-style:italic;color:#666666'}[i.type]||'';add(i.text,'font-family:Arial;font-size:12pt;'+style)})});copyText(text.join('\n\n'),wrapper.outerHTML)}
 function fmt(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function secs(){return Math.floor((elapsed+(since===null?0:Date.now()-since))/1000)}
-function updateTimer(){let s=secs(),t=active(),pct=Math.min(100,s/(t.duration*60)*100);$('clock').textContent=fmt(s);$('progress').style.width=pct+'%';$('progress').parentElement.setAttribute('aria-valuenow',String(Math.round(pct)));$('timerLabel').textContent=s>t.duration*60?'Tiempo excedido por '+fmt(s-t.duration*60):'Tiempo transcurrido · '+fmt(Math.max(0,t.duration*60-s))+' restante';$('start').textContent=since===null?(s?'Continuar':'Iniciar'):'Pausar'}
-function resetTimer(){since=null;elapsed=0;clearInterval(tick);tick=null;updateTimer()}
-$('start').onclick=()=>{if(since===null){since=Date.now();tick=setInterval(updateTimer,300)}else{elapsed+=Date.now()-since;since=null;clearInterval(tick);tick=null}updateTimer()};
+function autoReady(){return autoStart&&document.body.classList.contains('focus')&&!hasStarted&&since===null&&!document.querySelector('dialog[open]')}
+function updateTimer(){let s=secs(),t=active(),pct=Math.min(100,s/(t.duration*60)*100);$('clock').textContent=fmt(s);$('progress').style.width=pct+'%';$('progress').parentElement.setAttribute('aria-valuenow',String(Math.round(pct)));$('timerLabel').textContent=s>t.duration*60?'Tiempo excedido por '+fmt(s-t.duration*60):autoReady()?'Auto listo · '+fmt(t.duration*60)+' restante':'Tiempo transcurrido · '+fmt(Math.max(0,t.duration*60-s))+' restante';$('start').textContent=since===null?(hasStarted?'Continuar':'Iniciar'):'Pausar';$('autoTimer').textContent='Auto: '+(autoStart?'activado':'desactivado');$('autoTimer').setAttribute('aria-pressed',String(autoStart))}
+function startClock(){if(since!==null)return;hasStarted=true;since=Date.now();clearInterval(tick);tick=setInterval(updateTimer,300);updateTimer()}
+function resetTimer(){since=null;elapsed=0;hasStarted=false;autoScrollBase=window.scrollY;touchStartY=null;clearInterval(tick);tick=null;updateTimer()}
+function maybeAutoStart(){if(autoReady())startClock()}
+$('start').onclick=()=>{if(since===null){startClock()}else{elapsed+=Date.now()-since;since=null;clearInterval(tick);tick=null;updateTimer()}};
+$('autoTimer').onclick=()=>{autoStart=!autoStart;autoScrollBase=window.scrollY;try{localStorage.setItem(KEY+'-auto-timer',autoStart?'on':'off')}catch{}updateTimer()};
+function isReadingTarget(target){return target instanceof Element&&Boolean(target.closest('#blocks,#nav'))&&!target.closest('button:not(#nav button),input,textarea,dialog')}
+document.addEventListener('click',e=>{if(e.isTrusted&&isReadingTarget(e.target))maybeAutoStart()},{capture:true});
+window.addEventListener('scroll',()=>{if(autoReady()&&Math.abs(window.scrollY-autoScrollBase)>=30)maybeAutoStart()},{passive:true});
+document.addEventListener('touchstart',e=>{touchStartY=autoReady()&&isReadingTarget(e.target)&&e.touches.length===1?e.touches[0].clientY:null},{passive:true});
+document.addEventListener('touchmove',e=>{if(touchStartY!==null&&e.touches.length===1&&Math.abs(e.touches[0].clientY-touchStartY)>=18)maybeAutoStart()},{passive:true});
+document.addEventListener('touchend',()=>{touchStartY=null},{passive:true});
+document.addEventListener('touchcancel',()=>{touchStartY=null},{passive:true});
+document.addEventListener('wheel',e=>{if(e.isTrusted&&isReadingTarget(e.target)&&Math.abs(e.deltaY)>5)maybeAutoStart()},{passive:true});
 $('openBible').onclick=()=>$('bibleDialog').showModal();$('closeBible').onclick=()=>$('bibleDialog').close();$('bibleSearch').onsubmit=e=>{e.preventDefault();const ref=$('bibleRef').value.trim();if(!ref)return;const out=$('bibleResult');out.replaceChildren();const saved=personalVerses[verseKey(ref)];if(saved){const box=el('div','verse-body');box.append(el('p','',saved));out.append(box)}else{out.append(el('p','help','Este pasaje todavía no está guardado en el dispositivo.'));}out.append(officialLink(ref,'Consultar '+ref+' en la Biblia oficial ↗'));};$('reset').onclick=resetTimer;$('copyAll').onclick=()=>copyContent(active().blocks,true);
 $('expandAll').onclick=()=>document.querySelectorAll('#blocks details').forEach(x=>x.open=true);
 $('collapseAll').onclick=()=>document.querySelectorAll('#blocks details').forEach(x=>x.open=false);
 $('fontDown').onclick=()=>{fontsize-=2;font()};$('fontUp').onclick=()=>{fontsize+=2;font()};$('magnify').onclick=()=>{magnifier=!magnifier;font()};
-$('search').oninput=renderLibrary;$('headerFocus').onclick=()=>{document.body.classList.add('focus');window.scrollTo(0,0)};$('exitFocus').onclick=()=>document.body.classList.remove('focus');
+$('search').oninput=renderLibrary;$('headerFocus').onclick=()=>{document.body.classList.add('focus');window.scrollTo({top:0,left:0,behavior:'instant'});autoScrollBase=window.scrollY;updateTimer()};$('exitFocus').onclick=()=>{document.body.classList.remove('focus');updateTimer()};
 $('print').onclick=()=>{let list=[...document.querySelectorAll('#blocks details')],states=list.map(d=>d.open);list.forEach(d=>d.open=true);window.print();list.forEach((d,i)=>d.open=states[i])};
 $('addTalk').onclick=()=>{$('newForm').reset();$('editorError').textContent='';$('editor').showModal()};
 $('cancelEditor').onclick=()=>$('editor').close();
