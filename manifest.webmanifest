@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Discursos Públicos — Orador",
+  "short_name": "Discursos",
+  "description": "Biblioteca personal, bosquejos y asistente silencioso del orador.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f6f0",
+  "theme_color": "#173C3B",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

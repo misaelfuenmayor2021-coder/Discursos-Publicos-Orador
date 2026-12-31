@@ -1,15 +1,16 @@
 # Discursos Públicos — Asistente del Orador
 
-Biblioteca personal de discursos. Repositorio privado; no se publicó con GitHub Pages.
+Aplicación web instalable (PWA) con cronómetro silencioso, lupa, ajustes de letra y textos bíblicos desplegables.
 
-## Uso
+## Instalar
+- Abre https://misaelfuenmayor2021-coder.github.io/Discursos-Publicos-Orador/ desde Chrome (Android) o Safari (iPhone/iPad).
+- Pulsa «Instalar aplicación»; si el navegador no muestra la instalación automática, usa «Añadir a pantalla de inicio».
+- Ábrela una vez con internet para preparar la caché de funcionamiento offline.
 
-Descarga `index.html` desde GitHub y ábrelo en tu navegador. Todas las funciones del discurso 111 están incluidas en un archivo autónomo, sin dependencias de red.
+## Biblioteca personal
+- Los bosquejos y pasajes pegados se guardan localmente en el dispositivo. No se sincronizan con el repositorio público.
+- «Guardar respaldo» exporta un JSON con todos los discursos y textos guardados. «Compartir biblioteca» usa el menú de compartir del dispositivo cuando está disponible; «Importar» permite recuperar el JSON en otro dispositivo.
+- «Descargar app + bosquejos» genera un HTML portátil que incluye la colección actual. Si el navegador no admite la operación, se descarga el respaldo JSON.
+- Mantén copias externas: el navegador puede borrar sus datos y las instalaciones no sincronizan automáticamente.
 
-- Cronómetro exclusivamente visual, sin sonidos, vibraciones ni alarmas.
-- Canciones 146 y 139 en el encabezado del discurso 111; no incluye reproducción de audio.
-- Textos bíblicos desplegables: verde para LÉASE, amarillo para lecturas complementarias e ideas rápidas, azul claro para los pasajes y violeta para imágenes.
-- Copiado rápido, búsqueda y modo orador con letra ajustable.
-- Agrega nuevos bosquejos localmente. Exporta copias JSON para conservarlos y trasladarlos a otros dispositivos; los cambios locales no se sincronizan automáticamente con GitHub.
-
-Los tiempos deben comprobarse con un ensayo. Material destinado al uso personal.
+El discurso 111 viene incorporado. La consulta de la Biblia de estudio oficial necesita conexión; los pasajes previamente guardados son consultables localmente.

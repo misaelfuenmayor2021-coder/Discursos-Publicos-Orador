@@ -1,0 +1,9 @@
+const CACHE='discursos-orador-pwa-v1';
+const BASE=new URL('./',self.location.href);
+const INDEX=new URL('index.html',BASE).href;
+const assets=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'].map(x=>new URL(x,BASE).href);
+self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})));await self.skipWaiting()})())});
+self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('discursos-orador-pwa-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})())});
+self.addEventListener('fetch',event=>{const req=event.request,url=new URL(req.url);if(req.method!=='GET'||url.origin!==BASE.origin||!url.pathname.startsWith(BASE.pathname))return;
+if(req.mode==='navigate'||url.pathname===new URL(INDEX).pathname){event.respondWith((async()=>{const cache=await caches.open(CACHE);try{const response=await fetch(req);if(response.ok){await cache.put(INDEX,response.clone());return response}throw Error('network')}catch{return (await cache.match(INDEX))||(await cache.match(BASE.href))||new Response('Abre la aplicación con conexión una vez.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}})}})());return}
+event.respondWith((async()=>{const cache=await caches.open(CACHE);const local=await cache.match(req,{ignoreSearch:true});if(local)return local;try{const res=await fetch(req);if(res.ok)await cache.put(req,res.clone());return res}catch{return new Response('',{status:503})}})())});
